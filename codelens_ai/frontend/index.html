@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI-Driven Smart Code Reviewer</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f7f6;
+        }
+        .container {
+            max-width: 1200px;
+        }
+        textarea {
+            min-height: 300px;
+        }
+        pre {
+            background-color: #e2e8f0;
+            padding: 1rem;
+            border-radius: 0.375rem;
+            overflow-x: auto;
+        }
+        .issue-high {
+            border-left: 4px solid #ef4444;
+        }
+        .issue-medium {
+            border-left: 4px solid #f97316;
+        }
+        .issue-low {
+            border-left: 4px solid #fbbf24;
+        }
+        .score-good {
+            color: #10b981;
+        }
+        .score-medium {
+            color: #f97316;
+        }
+        .score-bad {
+            color: #ef4444;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen flex items-center justify-center p-4">
+    <div class="container bg-white shadow-lg rounded-lg p-8 space-y-8">
+        <h1 class="text-4xl font-bold text-center text-gray-800">AI-Driven Smart Code Reviewer</h1>
+
+        <div class="flex flex-col md:flex-row space-y-8 md:space-y-0 md:space-x-8">
+            <div class="w-full md:w-1/2 space-y-4">
+                <div>
+                    <label for="code-input" class="block text-lg font-medium text-gray-700">Enter Python Code:</label>
+                    <textarea id="code-input" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-3 focus:ring-indigo-500 focus:border-indigo-500" placeholder="Paste your Python code here..."></textarea>
+                </div>
+                <button id="analyze-button" class="w-full bg-indigo-600 text-white py-2 px-4 rounded-md hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2">
+                    Analyze Code
+                </button>
+            </div>
+
+            <div class="w-full md:w-1/2 space-y-4">
+                <h2 class="text-2xl font-semibold text-gray-800">Review Results</h2>
+                <div id="loading-indicator" class="hidden text-center text-indigo-600 font-medium">
+                    Analyzing code... Please wait.
+                </div>
+                <div id="error-message" class="hidden text-red-600 font-medium">
+                    An error occurred during analysis. Please try again.
+                </div>
+
+                <!-- Scores -->
+                <div id="scores-output" class="bg-gray-50 p-4 rounded-md shadow-sm">
+                    <h3 class="text-xl font-semibold text-gray-700">Scores</h3>
+                    <p>Code Quality: <span id="code-quality-score" class="font-bold">-</span></p>
+                    <p>Maintainability: <span id="maintainability-score" class="font-bold">-</span></p>
+                    <p>Risk Level: <span id="risk-level" class="font-bold">-</span></p>
+                </div>
+
+                <!-- ML Prediction -->
+                <div id="ml-prediction-output" class="bg-gray-50 p-4 rounded-md shadow-sm">
+                    <h3 class="text-xl font-semibold text-gray-700">ML Bug Prediction</h3>
+                    <p>Probability of being bug-prone: <span id="bug-probability" class="font-bold">-</span></p>
+                    <div id="ml-explanation" class="mt-2 text-sm text-gray-600">
+                        <p class="font-medium">Explanation:</p>
+                        <ul id="explanation-list" class="list-disc list-inside pl-4"></ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Issues List -->
+        <div>
+            <h2 class="text-2xl font-semibold text-gray-800">Detected Issues</h2>
+            <div id="issues-output" class="space-y-4 mt-4"></div>
+            <p id="no-issues-message" class="hidden text-gray-600 italic">No issues detected. Great job!</p>
+        </div>
+
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const codeInput = document.getElementById('code-input');
+            const analyzeButton = document.getElementById('analyze-button');
+            const loadingIndicator = document.getElementById('loading-indicator');
+            const errorMessage = document.getElementById('error-message');
+            const scoresOutput = document.getElementById('scores-output');
+            const codeQualityScore = document.getElementById('code-quality-score');
+            const maintainabilityScore = document.getElementById('maintainability-score');
+            const riskLevel = document.getElementById('risk-level');
+            const mlPredictionOutput = document.getElementById('ml-prediction-output');
+            const bugProbability = document.getElementById('bug-probability');
+            const explanationList = document.getElementById('explanation-list');
+            const issuesOutput = document.getElementById('issues-output');
+            const noIssuesMessage = document.getElementById('no-issues-message');
+
+            analyzeButton.addEventListener('click', async () => {
+                const code = codeInput.value;
+                if (!code.trim()) {
+                    errorMessage.textContent = 'Please enter some Python code to analyze.';
+                    errorMessage.classList.remove('hidden');
+                    return;
+                }
+
+                // Reset previous results and show loading
+                issuesOutput.innerHTML = '';
+                explanationList.innerHTML = '';
+                noIssuesMessage.classList.add('hidden');
+                errorMessage.classList.add('hidden');
+                loadingIndicator.classList.remove('hidden');
+                scoresOutput.classList.remove('hidden'); // Ensure scores are visible
+                mlPredictionOutput.classList.remove('hidden'); // Ensure ML prediction is visible
+                codeQualityScore.textContent = '-';
+                maintainabilityScore.textContent = '-';
+                riskLevel.textContent = '-';
+                bugProbability.textContent = '-';
+                
+                try {
+                    const response = await fetch('/analyze-code', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({ code: code }),
+                    });
+
+                    if (!response.ok) {
+                        const errorData = await response.json();
+                        throw new Error(errorData.detail || 'Server error');
+                    }
+
+                    const data = await response.json();
+                    console.log(data);
+
+                    // Update Scores
+                    codeQualityScore.textContent = data.scores.code_quality_score + '/100';
+                    maintainabilityScore.textContent = data.scores.maintainability_score + '/100';
+                    riskLevel.textContent = data.scores.risk_level;
+
+                    // Add color to scores based on value
+                    codeQualityScore.className = getScoreColorClass(data.scores.code_quality_score);
+                    maintainabilityScore.className = getScoreColorClass(data.scores.maintainability_score);
+                    riskLevel.className = getRiskColorClass(data.scores.risk_level);
+
+                    // Update ML Prediction
+                    bugProbability.textContent = (data.ml_prediction.bug_probability * 100).toFixed(2) + '%';
+                    if (data.ml_prediction.explanation && data.ml_prediction.explanation.feature_importance) {
+                        data.ml_prediction.explanation.feature_importance.forEach(exp => {
+                            const li = document.createElement('li');
+                            li.textContent = exp.human_explanation;
+                            explanationList.appendChild(li);
+                        });
+                    }
+
+                    // Display Issues
+                    if (data.issues && data.issues.length > 0) {
+                        data.issues.forEach(issue => {
+                            const issueDiv = document.createElement('div');
+                            issueDiv.className = `bg-white p-4 rounded-md shadow-sm border ${getIssueSeverityClass(issue.severity)}`;
+                            issueDiv.innerHTML = `
+                                <h4 class="font-bold text-lg">${issue.issue_type} (Severity: ${issue.severity})</h4>
+                                <p class="text-gray-700">Line: ${issue.line}</p>
+                                <p class="mt-2"><strong>Explanation:</strong> ${issue.explanation}</p>
+                                ${issue.suggestion ? `<p class="mt-1"><strong>Suggestion:</strong> ${issue.suggestion}</p>` : ''}
+                            `;
+                            issuesOutput.appendChild(issueDiv);
+                        });
+                    } else {
+                        noIssuesMessage.classList.remove('hidden');
+                    }
+
+                } catch (error) {
+                    console.error('Analysis failed:', error);
+                    errorMessage.textContent = `Analysis failed: ${error.message}`;
+                    errorMessage.classList.remove('hidden');
+                } finally {
+                    loadingIndicator.classList.add('hidden');
+                }
+            });
+
+            function getIssueSeverityClass(severity) {
+                switch (severity) {
+                    case 'High': return 'issue-high';
+                    case 'Medium': return 'issue-medium';
+                    case 'Low': return 'issue-low';
+                    default: return '';
+                }
+            }
+
+            function getScoreColorClass(score) {
+                if (score >= 80) return 'score-good';
+                if (score >= 50) return 'score-medium';
+                return 'score-bad';
+            }
+
+            function getRiskColorClass(risk) {
+                switch (risk) {
+                    case 'High': return 'score-bad';
+                    case 'Medium': return 'score-medium';
+                    case 'Low': return 'score-good';
+                    default: return '';
+                }
+            }
+        });
+    </script>
+</body>
+</html>
