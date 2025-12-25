@@ -1,7 +1,4 @@
-import pytest
 from codelens_ai.core.metrics_analyzer import MetricsAnalyzer
-import os
-import json
 
 def test_analyze_complexity():
     code = """

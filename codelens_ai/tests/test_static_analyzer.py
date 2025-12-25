@@ -1,5 +1,4 @@
-import pytest
-from codelens_ai.core.static_analyzer import StaticAnalyzer, Issue
+from codelens_ai.core.static_analyzer import StaticAnalyzer
 import ast
 
 def test_unused_variable_detection():

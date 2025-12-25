@@ -1,92 +1,70 @@
-# CodeLens AI
+# CodeLens-AI
 
-CodeLens AI analyzes Python code for complexity, maintainability, and security issues, helping developers understand and improve code quality quickly.
+Lightweight, local, explainable AI-powered code reviewer for multiple languages. Runs fully offline, solo-developer friendly, and uses classical ML with SHAP for explainability.
 
 ## Features
-- Cyclomatic complexity per-function and total
-- Maintainability index calculations
-- Security issue detection (Bandit integration)
-- Simple programmatic API for embedding in tools or CI
+- Static analysis (AST + libcst) for Python; generic heuristics for other languages
+- Complexity metrics (radon) and security scanning (bandit for Python)
+- Lightweight ML bug-proneness predictor (RandomForest) with SHAP explanations
+- Suggested fixes (best-effort, explainable) and copy/apply UX
+- FastAPI backend with OpenAPI docs and a minimal modern dark UI (Tailwind + vanilla JS)
+- Tests (pytest), formatting (black, isort), and linting (ruff)
 
-## Quickstart
+## Tech stack
+- Language: Python 3.11+
+- Analysis: ast, libcst, radon, bandit
+- ML: scikit-learn (RandomForest), SHAP
+- Backend: FastAPI
+- Frontend: HTML, Tailwind CSS, vanilla JS
+- Storage: SQLite (SQLAlchemy)
+- Tooling: Poetry, Pytest, Ruff, Black, Isort, Loguru
 
-Prerequisites
-- Python 3.8+
-- Optional: Poetry (used in some workflows) and Bandit for security scanning
+## Quickstart (local)
+1. Clone / extract project to your machine.
+2. From project root:
+   - Install dependencies: `poetry install`
+   - Run tests: `poetry run pytest -q`
+   - Run linter: `poetry run ruff check .`
+   - Start server: `poetry run uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload`
+3. Open the UI: http://127.0.0.1:8000 or http://127.0.0.1:8000/ui/index.html
 
-Install
-- Using pip (recommended if `requirements.txt` exists):
-  python -m venv .venv
-  source .venv/bin/activate
-  pip install -r requirements.txt
+## API
+- GET /health — health check
+- GET /metrics — simple service metrics
+- POST /analyze-code — analyze code
+  - Payload: { "code": "<source>", "language": "python" } (language optional, defaults to python)
+  - Response: JSON with issues (type, severity, line, message, suggestion, fixed_code optional), complexity, security findings, ML prediction and SHAP explanation, scores (quality, maintainability, risk_level)
 
-- Using Poetry:
-  poetry install
-
-Run tests
-- Run the test suite with pytest:
-  pytest
-
-Security scanning (Bandit)
-- Install Bandit: pip install bandit
-- Run: bandit -r path/to/package -f json
-
-## Usage
-Example (Python):
-```python
-from codelens_ai.core.metrics_analyzer import MetricsAnalyzer
-
-code = """
-def add(a, b):
-    return a + b
-"""
-analyzer = MetricsAnalyzer(code)
-results = analyzer.analyze()
-print(results["complexity_metrics"])
-print(results["security_issues"])
+## Sample curl
+```
+curl -s -X POST "http://127.0.0.1:8000/analyze-code" -H "Content-Type: application/json" \
+  -d '{"code":"def badName():\n    data = 0\n    while True:\n        data += 1\n","language":"python"}' | jq .
 ```
 
-## TypeScript CLI & Make integration
+## Sample UI usage
+1. Paste (or load) code in editor.
+2. Select language from the dropdown (Python, JavaScript, Java, Go, C, C++, Rust, Other).
+3. Click Analyze or press Ctrl/Cmd+Enter.
+4. View issues, scores, ML prediction and SHAP explanations.
+5. Use "Show Fix" to preview a suggested fix and "Copy Fix" to copy it to clipboard.
 
-A minimal TypeScript CLI is included to demonstrate calling the Python analyzer from Node.
+## Notes on fixes & scope
+- Suggested fixes are best-effort, conservative, and explainable. They are not applied automatically.
+- Deep, language-specific linting for non-Python languages would require adding language tools (e.g., ESLint, clang-tidy) which is left out to keep the project local and lightweight.
 
-Setup
-- Install Python deps (if any) and Node deps:
-  make setup-python
-  make setup-node
+## Testing & Quality
+- Run unit tests: `poetry run pytest -q`
+- Formatting: `poetry run black .`
+- Import sorting: `poetry run isort .`
+- Linting: `poetry run ruff check .`
 
-Build the TypeScript CLI
-  make build
-
-Run the full project (build + Python setup + sample analysis)
-  make run
-
-You can also call the CLI directly after building:
-  npm run build
-  npm run analyze -- path/to/file.py
-
-This setup allows CI or tools written in Node/TypeScript to invoke the Python analyzer easily.
-
-## Web UI
-
-Run a small web interface for quick, local analysis:
-
-1. Prepare Python deps:
-   make setup-python
-
-2. Start the web app:
-   make run-web
-   # then open http://localhost:5000 in your browser
-
-The UI accepts pasted Python code and shows complexity and security results as JSON.
-
-## Contributing
-- Open an issue to discuss significant changes.
-- Create feature branches and open pull requests with tests.
-- Keep changes focused and include tests for new behavior.
+## Development
+- The project uses Poetry for dependency management.
+- To add or update dependencies: `poetry add <pkg>` or `poetry add --dev <pkg>`.
+- Keep changes small, well-documented, and add tests for new rules/features.
 
 ## License
-This project is licensed under the MIT License — see the LICENSE file for details.
+- MIT — fully open-source and local by design.
 
 ## Contact
-For questions or help, open an issue in the repository.
+- Repository author: solo developer; raise issues or PRs against this repository.

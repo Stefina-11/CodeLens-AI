@@ -1,9 +1,5 @@
-import subprocess
-import json
 import ast
 from typing import List, Dict, Any
-from radon.complexity import cc_visit, CCEntry
-from radon.metrics import mi_visit
 from loguru import logger
 
 class MetricsAnalyzer:

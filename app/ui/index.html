@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>CodeLens-AI — Code Reviewer</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <meta name="description" content="Local, explainable, lightweight code reviewer" />
+  </head>
+  <body class="bg-gray-900 text-gray-100 min-h-screen">
+    <header class="border-b border-gray-800">
+      <div class="max-w-6xl mx-auto px-4 py-4 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 bg-gradient-to-br from-green-400 to-blue-500 rounded flex items-center justify-center font-bold">CL</div>
+          <div>
+            <h1 class="text-lg font-semibold">CodeLens-AI</h1>
+            <p class="text-sm text-gray-400">Local & explainable multi-language code reviewer</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-3">
+          <button id="toggle-theme" class="px-3 py-2 bg-gray-800 hover:bg-gray-700 rounded text-sm">Toggle Theme</button>
+          <a href="/docs" class="text-sm text-gray-400 hover:text-white">API Docs</a>
+        </div>
+      </div>
+    </header>
+
+    <main class="max-w-6xl mx-auto px-4 py-6 grid gap-6 lg:grid-cols-2 items-stretch" style="min-height: calc(100vh - 160px);">
+      <!-- Editor -->
+      <section class="flex flex-col h-[calc(100vh-160px)] min-h-0">
+        <label id="editor-label" class="text-sm text-gray-300 mb-2">Code (Python)</label>
+        <div class="flex-1 min-h-0">
+          <textarea id="code" placeholder="Paste Python code here" spellcheck="false" class="bg-gray-800 border border-gray-700 rounded p-4 font-mono text-sm text-gray-100 w-full h-full resize-none focus:outline-none focus:ring-2 focus:ring-blue-500 min-h-0"></textarea>
+        </div>
+
+        <div class="mt-3 flex flex-wrap gap-2">
+          <select id="language" class="bg-gray-800 border border-gray-700 rounded text-sm p-2">
+            <option value="python" selected>Python</option>
+            <option value="javascript">JavaScript</option>
+            <option value="java">Java</option>
+            <option value="go">Go</option>
+            <option value="c">C</option>
+            <option value="cpp">C++</option>
+            <option value="rust">Rust</option>
+            <option value="other">Other / Plain Text</option>
+          </select>
+          <button id="analyze" class="px-4 py-2 bg-blue-600 hover:bg-blue-500 rounded text-sm">Analyze</button>
+          <button id="sample" class="px-4 py-2 bg-gray-700 hover:bg-gray-600 rounded text-sm">Load Sample</button>
+
+          <!-- copy original code -->
+          <button id="copy-code" title="Copy original code" class="flex items-center gap-2 px-3 py-2 bg-gray-700 hover:bg-gray-600 rounded text-sm">
+            <!-- copy icon (inline SVG) -->
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16h8M8 12h8M8 8h8M16 4v16a2 2 0 01-2 2H8l-4 0V6a2 2 0 012-2h6" /></svg>
+            Copy
+          </button>
+
+          <span id="status" class="text-sm text-gray-400 self-center ml-2"></span>
+        </div>
+        <div class="mt-3 text-xs text-gray-400">Tip: Use Ctrl+Enter to analyze. The app runs fully locally (no cloud).</div>
+      </section>
+
+      <!-- Results -->
+      <section class="bg-gray-800 border border-gray-700 rounded p-4 flex flex-col h-[calc(100vh-160px)] min-h-0">
+        <div class="flex items-start justify-between">
+          <h2 class="font-semibold text-lg">Analysis Results</h2>
+          <div id="scores" class="text-sm text-gray-300"></div>
+        </div>
+
+        <div id="results" class="mt-4 space-y-4 overflow-auto flex-1 min-h-0 pr-6">
+          <p class="text-gray-400">No analysis yet — paste code and click Analyze.</p>
+        </div>
+
+        <!-- Suggested fix panel -->
+        <div id="suggested-fix" class="mt-4 border-t border-gray-700 pt-4 hidden">
+          <div class="flex items-center justify-between">
+            <h3 class="font-medium">Suggested Fix</h3>
+            <div class="flex items-center gap-2">
+              <button id="copy-fix" title="Copy suggested fix" class="flex items-center gap-2 px-3 py-1 bg-gray-700 hover:bg-gray-600 rounded text-sm">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16h8M8 12h8M8 8h8M16 4v16a2 2 0 01-2 2H8l-4 0V6a2 2 0 012-2h6" /></svg>
+                Copy Fix
+              </button>
+              <button id="close-fix" title="Close suggested fix" class="text-sm text-gray-400 hover:text-gray-200">Close</button>
+            </div>
+          </div>
+          <pre id="suggested-fix-code" class="mt-2 bg-gray-900 text-sm p-3 rounded overflow-auto max-h-80 whitespace-pre-wrap"></pre>
+        </div>
+      </section>
+    </main>
+
+    <footer class="max-w-6xl mx-auto px-4 py-6 text-sm text-gray-500">
+      Built with ast · libcst · radon · bandit · scikit-learn · SHAP · FastAPI
+    </footer>
+
+    <script type="module" src="/ui/main.js"></script>
+  </body>
+</html>
