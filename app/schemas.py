@@ -23,3 +23,18 @@ class AnalyzeResult(BaseModel):
     ml_prediction: Dict[str, Any]
     scores: Dict[str, Any]
     corrected_code: Optional[str] = None
+
+
+class ConvertRequest(BaseModel):
+    code: str
+    source_language: str
+    target_language: str
+
+
+class ConvertResult(BaseModel):
+    converted_code: str
+    source_language: str
+    target_language: str
+    notes: str
+    success: bool
+

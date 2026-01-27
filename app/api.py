@@ -6,7 +6,8 @@ from .analysis.complexity import compute_complexity
 from .analysis.security import run_bandit
 from .ml.model import ModelManager
 from .ml.explain import explain_shap
-from .schemas import AnalyzeResult, AnalyzeRequest
+from .schemas import AnalyzeResult, AnalyzeRequest, ConvertRequest, ConvertResult
+from .converter import CodeConverter
 from loguru import logger
 import re
 import tempfile
@@ -317,3 +318,37 @@ Generated: {folder_data.get('created_at')}
     finally:
         # Cleanup corrected_folders entry after some time (optional)
         pass
+
+
+@router.post("/convert-code", response_model=ConvertResult)
+async def convert_code(req: ConvertRequest) -> ConvertResult:
+    """Convert code from one language to another"""
+    if not req.code.strip():
+        raise HTTPException(status_code=400, detail="Code is empty")
+    
+    if not req.source_language or not req.target_language:
+        raise HTTPException(status_code=400, detail="Source and target languages are required")
+    
+    try:
+        logger.info(f"Converting code from {req.source_language} to {req.target_language}")
+        
+        # Use the code converter
+        converted_code, notes = CodeConverter.convert(
+            req.code,
+            req.source_language,
+            req.target_language
+        )
+        
+        logger.info(f"Conversion successful: {req.source_language} -> {req.target_language}")
+        
+        return ConvertResult(
+            converted_code=converted_code,
+            source_language=req.source_language,
+            target_language=req.target_language,
+            notes=notes,
+            success=True
+        )
+    
+    except Exception as e:
+        logger.exception("Conversion failed")
+        raise HTTPException(status_code=500, detail=str(e))

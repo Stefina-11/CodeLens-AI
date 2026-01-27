@@ -235,17 +235,134 @@ function loadSample(){
   updateEditorLabel(lang);
 }
 
+/** Switch between tabs */
+function switchTab(tabName) {
+  const analyzeTab = $("#analyze-tab");
+  const convertTab = $("#convert-tab");
+  const analyzeBtn = $("#tab-analyze");
+  const convertBtn = $("#tab-convert");
+
+  if (tabName === "analyze") {
+    analyzeTab.classList.remove("hidden");
+    convertTab.classList.add("hidden");
+    analyzeBtn.classList.add("border-blue-500", "text-blue-400");
+    analyzeBtn.classList.remove("border-transparent", "text-gray-400");
+    convertBtn.classList.remove("border-blue-500", "text-blue-400");
+    convertBtn.classList.add("border-transparent", "text-gray-400");
+  } else {
+    convertTab.classList.remove("hidden");
+    analyzeTab.classList.add("hidden");
+    convertBtn.classList.add("border-blue-500", "text-blue-400");
+    convertBtn.classList.remove("border-transparent", "text-gray-400");
+    analyzeBtn.classList.remove("border-blue-500", "text-blue-400");
+    analyzeBtn.classList.add("border-transparent", "text-gray-400");
+  }
+}
+
+/** Display converted code in the panel */
+function showConvertedCode(code) {
+  const content = $("#converted-code-content");
+  const noCode = $("#no-converted-code");
+  if (!code || code.trim() === "") {
+    content.textContent = "";
+    noCode.classList.remove("hidden");
+    return;
+  }
+  content.textContent = code;
+  noCode.classList.add("hidden");
+}
+
+/** Convert code handler */
+async function convertCode() {
+  const sourceCode = $("#convert-source-code").value;
+  const sourceLang = $("#convert-source-lang").value;
+  const targetLang = $("#convert-target-lang").value;
+  const status = $("#convert-status");
+  const infoDiv = $("#convert-info");
+
+  if (!sourceCode.trim()) {
+    infoDiv.innerHTML = '<p class="text-red-400">Please paste code to convert</p>';
+    return;
+  }
+
+  status.textContent = "Converting...";
+  status.classList.remove("text-red-400");
+
+  try {
+    const res = await fetch("/convert-code", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        code: sourceCode,
+        source_language: sourceLang,
+        target_language: targetLang,
+      }),
+    });
+
+    if (!res.ok) {
+      const err = await res.text();
+      status.textContent = "Error";
+      status.classList.add("text-red-400");
+      infoDiv.innerHTML = `<pre class="text-red-300 text-xs">${escapeHtml(err)}</pre>`;
+      return;
+    }
+
+    const data = await res.json();
+    console.log("Conversion response:", data);
+
+    // Display conversion info
+    infoDiv.innerHTML = `
+      <div class="space-y-2">
+        <div class="bg-gray-900 p-2 rounded">
+          <p class="text-sm font-medium text-purple-300">Conversion: ${escapeHtml(data.source_language)} → ${escapeHtml(data.target_language)}</p>
+        </div>
+        <div class="bg-gray-900 p-2 rounded">
+          <p class="text-xs text-gray-300"><strong>Notes:</strong></p>
+          <p class="text-xs text-gray-400 mt-1">${escapeHtml(data.notes)}</p>
+        </div>
+        <div class="bg-gray-900 p-2 rounded">
+          <p class="text-xs text-gray-300"><strong>Status:</strong> ${data.success ? '<span class="text-green-400">✓ Success</span>' : '<span class="text-red-400">✗ Failed</span>'}</p>
+        </div>
+      </div>
+    `;
+
+    // Display converted code
+    showConvertedCode(data.converted_code);
+    status.textContent = "Done";
+  } catch (err) {
+    status.textContent = "Network error";
+    status.classList.add("text-red-400");
+    infoDiv.innerHTML = `<pre class="text-red-300 text-xs">${escapeHtml(String(err))}</pre>`;
+  }
+}
+
 /** Setup event listeners and initial theme */
 function setup() {
   $("#analyze").addEventListener("click", analyzeCode);
   $("#sample").addEventListener("click", loadSample);
   $("#toggle-theme").addEventListener("click", () => applyTheme());
   $("#language").addEventListener("change", (e) => updateEditorLabel(e.target.value));
+  
+  // Tab switching
+  $("#tab-analyze").addEventListener("click", () => switchTab("analyze"));
+  $("#tab-convert").addEventListener("click", () => switchTab("convert"));
+  
+  // Conversion
+  $("#convert-btn").addEventListener("click", convertCode);
+  $("#copy-converted-code").addEventListener("click", () => copyText($("#converted-code-content").textContent || "", $("#copy-converted-code")));
+  
   // Keyboard shortcut Ctrl/Cmd + Enter
   $("#code").addEventListener("keydown", (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
       e.preventDefault();
       analyzeCode();
+    }
+  });
+  
+  $("#convert-source-code").addEventListener("keydown", (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+      e.preventDefault();
+      convertCode();
     }
   });
   // Apply persisted theme

@@ -14,7 +14,7 @@
           <div class="w-10 h-10 bg-gradient-to-br from-green-400 to-blue-500 rounded flex items-center justify-center font-bold">CL</div>
           <div>
             <h1 class="text-lg font-semibold">CodeLens-AI</h1>
-            <p class="text-sm text-gray-400">Local & explainable multi-language code reviewer</p>
+            <p class="text-sm text-gray-400">Local & explainable multi-language code reviewer & converter</p>
           </div>
         </div>
         <div class="flex items-center gap-3">
@@ -39,7 +39,20 @@
       </div>
     </header>
 
-    <main class="max-w-7xl mx-auto px-4 py-6 grid gap-4 lg:grid-cols-3 items-stretch" style="min-height: calc(100vh - 160px);">
+    <!-- Tab Navigation -->
+    <div class="border-b border-gray-800 bg-gray-900 sticky top-0 z-40">
+      <div class="max-w-7xl mx-auto px-4 flex gap-0">
+        <button id="tab-analyze" class="tab-btn px-4 py-3 text-sm font-medium border-b-2 border-blue-500 text-blue-400 cursor-pointer hover:text-blue-300">
+          📊 Analyze
+        </button>
+        <button id="tab-convert" class="tab-btn px-4 py-3 text-sm font-medium border-b-2 border-transparent text-gray-400 cursor-pointer hover:text-gray-300 hover:border-gray-600">
+          🔄 Convert Language
+        </button>
+      </div>
+    </div>
+
+    <!-- Analyze Tab -->
+    <main id="analyze-tab" class="max-w-7xl mx-auto px-4 py-6 grid gap-4 lg:grid-cols-3 items-stretch" style="min-height: calc(100vh - 160px);">
       <!-- Editor (Left) -->
       <section class="flex flex-col h-[calc(100vh-160px)] min-h-0">
         <label id="editor-label" class="text-sm text-gray-300 mb-2">Code (Python)</label>
@@ -102,10 +115,88 @@
       </section>
     </main>
 
+    <!-- Convert Language Tab -->
+    <main id="convert-tab" class="hidden max-w-7xl mx-auto px-4 py-6 grid gap-4 lg:grid-cols-3 items-stretch" style="min-height: calc(100vh - 160px);">
+      <!-- Source Code (Left) -->
+      <section class="flex flex-col h-[calc(100vh-160px)] min-h-0">
+        <label class="text-sm text-gray-300 mb-2">Source Code</label>
+        <div class="flex-1 min-h-0">
+          <textarea id="convert-source-code" placeholder="Paste code to convert here" spellcheck="false" class="bg-gray-800 border border-gray-700 rounded p-4 font-mono text-sm text-gray-100 w-full h-full resize-none focus:outline-none focus:ring-2 focus:ring-purple-500 min-h-0"></textarea>
+        </div>
+
+        <div class="mt-3 flex flex-wrap gap-2">
+          <label class="text-sm text-gray-300">From:</label>
+          <select id="convert-source-lang" class="bg-gray-800 border border-gray-700 rounded text-sm p-2">
+            <option value="python">Python</option>
+            <option value="javascript">JavaScript</option>
+            <option value="java">Java</option>
+            <option value="html">HTML</option>
+            <option value="typescript">TypeScript</option>
+            <option value="go">Go</option>
+            <option value="rust">Rust</option>
+          </select>
+
+          <label class="text-sm text-gray-300">To:</label>
+          <select id="convert-target-lang" class="bg-gray-800 border border-gray-700 rounded text-sm p-2">
+            <option value="javascript">JavaScript</option>
+            <option value="typescript">TypeScript</option>
+            <option value="python">Python</option>
+            <option value="java">Java</option>
+            <option value="react">React</option>
+            <option value="vue">Vue</option>
+            <option value="go">Go</option>
+            <option value="rust">Rust</option>
+          </select>
+
+          <button id="convert-btn" class="px-4 py-2 bg-purple-600 hover:bg-purple-500 rounded text-sm">Convert</button>
+          <span id="convert-status" class="text-sm text-gray-400 self-center ml-2"></span>
+        </div>
+
+        <div class="mt-3 text-xs text-gray-400">Paste code and select source/target languages, then click Convert.</div>
+      </section>
+
+      <!-- Conversion Notes (Middle) -->
+      <section class="bg-gray-800 border border-gray-700 rounded p-4 flex flex-col h-[calc(100vh-160px)] min-h-0">
+        <div class="flex items-start justify-between mb-2">
+          <h2 class="font-semibold text-lg text-purple-400">🔄 Conversion Info</h2>
+        </div>
+
+        <div id="convert-info" class="space-y-3 overflow-auto flex-1 min-h-0 pr-3">
+          <p class="text-gray-400">Select source and target languages, then convert your code.</p>
+        </div>
+
+        <div class="mt-4 border-t border-gray-700 pt-3">
+          <p class="text-xs text-gray-500">Supported conversions:</p>
+          <ul class="text-xs text-gray-400 mt-2 space-y-1">
+            <li>• JS ↔ Python, TypeScript</li>
+            <li>• Python ↔ Java</li>
+            <li>• HTML → React, Vue</li>
+            <li>• Java → Python</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- Converted Code (Right) -->
+      <section class="bg-gray-800 border border-gray-700 rounded p-4 flex flex-col h-[calc(100vh-160px)] min-h-0">
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="font-semibold text-lg text-purple-400">✨ Converted Code</h2>
+          <button id="copy-converted-code" title="Copy converted code" class="flex items-center gap-2 px-3 py-1 bg-purple-700 hover:bg-purple-600 rounded text-xs">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16h8M8 12h8M8 8h8M16 4v16a2 2 0 01-2 2H8l-4 0V6a2 2 0 012-2h6" /></svg>
+            Copy
+          </button>
+        </div>
+
+        <div id="converted-code-display" class="flex-1 min-h-0 overflow-auto flex flex-col">
+          <pre id="converted-code-content" class="bg-gray-900 text-xs p-3 rounded font-mono text-purple-300 flex-1 whitespace-pre-wrap break-words overflow-auto"></pre>
+          <p id="no-converted-code" class="text-gray-500 text-sm italic">Converted code will appear here</p>
+        </div>
+      </section>
+    </main>
+
     <footer class="max-w-7xl mx-auto px-4 py-6 text-sm text-gray-500">
       Built with ast · libcst · radon · bandit · scikit-learn · SHAP · FastAPI
     </footer>
 
-    <script type="module" src="/ui/main.js?v=5"></script>
+    <script type="module" src="/ui/main.js?v=6"></script>
   </body>
 </html>
