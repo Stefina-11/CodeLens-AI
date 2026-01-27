@@ -19,13 +19,28 @@
         </div>
         <div class="flex items-center gap-3">
           <button id="toggle-theme" class="px-3 py-2 bg-gray-800 hover:bg-gray-700 rounded text-sm">Toggle Theme</button>
+          <button id="folder-upload-btn" class="px-3 py-2 bg-green-700 hover:bg-green-600 rounded text-sm flex items-center gap-2">
+            📁 Upload Folder
+          </button>
           <a href="/docs" class="text-sm text-gray-400 hover:text-white">API Docs</a>
+        </div>
+      </div>
+      <!-- Folder Upload Modal -->
+      <div id="folder-upload-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+        <div class="bg-gray-800 rounded-lg p-6 max-w-md w-full mx-4 border border-gray-700">
+          <h2 class="text-xl font-semibold mb-4">Upload Folder for Analysis</h2>
+          <p class="text-sm text-gray-400 mb-4">Select a folder containing code files (Python, JavaScript, Java, C++, Rust, Go)</p>
+          <input type="file" id="folder-input" webkitdirectory directory multiple class="block w-full text-sm text-gray-400 border border-gray-700 rounded p-2 bg-gray-900 mb-4" />
+          <div class="flex gap-2 justify-end">
+            <button id="folder-cancel-btn" class="px-4 py-2 bg-gray-700 hover:bg-gray-600 rounded text-sm">Cancel</button>
+            <button id="folder-analyze-btn" class="px-4 py-2 bg-green-600 hover:bg-green-500 rounded text-sm">Analyze</button>
+          </div>
         </div>
       </div>
     </header>
 
-    <main class="max-w-6xl mx-auto px-4 py-6 grid gap-6 lg:grid-cols-2 items-stretch" style="min-height: calc(100vh - 160px);">
-      <!-- Editor -->
+    <main class="max-w-7xl mx-auto px-4 py-6 grid gap-4 lg:grid-cols-3 items-stretch" style="min-height: calc(100vh - 160px);">
+      <!-- Editor (Left) -->
       <section class="flex flex-col h-[calc(100vh-160px)] min-h-0">
         <label id="editor-label" class="text-sm text-gray-300 mb-2">Code (Python)</label>
         <div class="flex-1 min-h-0">
@@ -58,38 +73,39 @@
         <div class="mt-3 text-xs text-gray-400">Tip: Use Ctrl+Enter to analyze. The app runs fully locally (no cloud).</div>
       </section>
 
-      <!-- Results -->
+      <!-- Issues & Analysis (Middle) -->
       <section class="bg-gray-800 border border-gray-700 rounded p-4 flex flex-col h-[calc(100vh-160px)] min-h-0">
-        <div class="flex items-start justify-between">
-          <h2 class="font-semibold text-lg">Analysis Results</h2>
-          <div id="scores" class="text-sm text-gray-300"></div>
+        <div class="flex items-start justify-between mb-2">
+          <h2 class="font-semibold text-lg">Issues & Analysis</h2>
         </div>
+        <div id="scores" class="text-xs text-gray-400 mb-3 pb-2 border-b border-gray-700"></div>
 
-        <div id="results" class="mt-4 space-y-4 overflow-auto flex-1 min-h-0 pr-6">
+        <div id="results" class="space-y-3 overflow-auto flex-1 min-h-0 pr-3">
           <p class="text-gray-400">No analysis yet — paste code and click Analyze.</p>
         </div>
+      </section>
 
-        <!-- Suggested fix panel -->
-        <div id="suggested-fix" class="mt-4 border-t border-gray-700 pt-4 hidden">
-          <div class="flex items-center justify-between">
-            <h3 class="font-medium">Suggested Fix</h3>
-            <div class="flex items-center gap-2">
-              <button id="copy-fix" title="Copy suggested fix" class="flex items-center gap-2 px-3 py-1 bg-gray-700 hover:bg-gray-600 rounded text-sm">
-                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16h8M8 12h8M8 8h8M16 4v16a2 2 0 01-2 2H8l-4 0V6a2 2 0 012-2h6" /></svg>
-                Copy Fix
-              </button>
-              <button id="close-fix" title="Close suggested fix" class="text-sm text-gray-400 hover:text-gray-200">Close</button>
-            </div>
-          </div>
-          <pre id="suggested-fix-code" class="mt-2 bg-gray-900 text-sm p-3 rounded overflow-auto max-h-80 whitespace-pre-wrap"></pre>
+      <!-- Corrected Code (Right) -->
+      <section class="bg-gray-800 border border-gray-700 rounded p-4 flex flex-col h-[calc(100vh-160px)] min-h-0">
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="font-semibold text-lg text-green-400">✓ Corrected Code</h2>
+          <button id="copy-corrected-code" title="Copy corrected code" class="flex items-center gap-2 px-3 py-1 bg-green-700 hover:bg-green-600 rounded text-xs">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16h8M8 12h8M8 8h8M16 4v16a2 2 0 01-2 2H8l-4 0V6a2 2 0 012-2h6" /></svg>
+            Copy
+          </button>
+        </div>
+
+        <div id="corrected-code-display" class="flex-1 min-h-0 overflow-auto flex flex-col">
+          <pre id="corrected-code-content" class="bg-gray-900 text-xs p-3 rounded font-mono text-green-300 flex-1 whitespace-pre-wrap break-words overflow-auto"></pre>
+          <p id="no-corrected-code" class="text-gray-500 text-sm italic">Corrected code will appear here</p>
         </div>
       </section>
     </main>
 
-    <footer class="max-w-6xl mx-auto px-4 py-6 text-sm text-gray-500">
+    <footer class="max-w-7xl mx-auto px-4 py-6 text-sm text-gray-500">
       Built with ast · libcst · radon · bandit · scikit-learn · SHAP · FastAPI
     </footer>
 
-    <script type="module" src="/ui/main.js"></script>
+    <script type="module" src="/ui/main.js?v=5"></script>
   </body>
 </html>

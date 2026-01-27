@@ -11,16 +11,24 @@
             background-color: #f4f7f6;
         }
         .container {
-            max-width: 1200px;
+            max-width: 1400px;
         }
         textarea {
             min-height: 300px;
+            font-family: 'Courier New', monospace;
         }
         pre {
-            background-color: #e2e8f0;
+            background-color: #1e293b;
+            color: #e2e8f0;
             padding: 1rem;
             border-radius: 0.375rem;
             overflow-x: auto;
+            font-size: 0.875rem;
+            max-height: 500px;
+            overflow-y: auto;
+        }
+        code {
+            color: #e2e8f0;
         }
         .issue-high {
             border-left: 4px solid #ef4444;
@@ -40,185 +48,539 @@
         .score-bad {
             color: #ef4444;
         }
+        .tab-buttons {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+            border-bottom: 2px solid #e5e7eb;
+        }
+        .tab-button {
+            padding: 0.5rem 1rem;
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-weight: 500;
+            border-bottom: 3px solid transparent;
+            margin-bottom: -2px;
+            color: #6b7280;
+            transition: all 0.3s ease;
+        }
+        .tab-button.active {
+            color: #4f46e5;
+            border-bottom-color: #4f46e5;
+        }
+        .tab-button:hover {
+            color: #4f46e5;
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        .copy-button {
+            position: absolute;
+            top: 0.5rem;
+            right: 0.5rem;
+            padding: 0.25rem 0.75rem;
+            background-color: #4f46e5;
+            color: white;
+            border: none;
+            border-radius: 0.25rem;
+            cursor: pointer;
+            font-size: 0.875rem;
+        }
+        .copy-button:hover {
+            background-color: #4338ca;
+        }
+        .code-container {
+            position: relative;
+        }
+        .file-analysis {
+            background: #f9fafb;
+            border: 1px solid #e5e7eb;
+            border-radius: 0.375rem;
+            padding: 1rem;
+            margin-bottom: 1rem;
+        }
+        .file-analysis-header {
+            font-weight: 600;
+            color: #1f2937;
+            margin-bottom: 0.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .file-language-badge {
+            display: inline-block;
+            background-color: #dbeafe;
+            color: #1e40af;
+            padding: 0.25rem 0.5rem;
+            border-radius: 0.25rem;
+            font-size: 0.875rem;
+            font-weight: 500;
+        }
+        .collapsible {
+            cursor: pointer;
+            user-select: none;
+        }
+        .collapsible::before {
+            content: '▶ ';
+            display: inline-block;
+            transition: transform 0.3s ease;
+        }
+        .collapsible.open::before {
+            transform: rotate(90deg);
+        }
+        .collapsible-content {
+            display: none;
+            margin-top: 0.75rem;
+        }
+        .collapsible.open .collapsible-content {
+            display: block;
+        }
+        .folder-summary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 1.5rem;
+            border-radius: 0.5rem;
+            margin-bottom: 1.5rem;
+        }
+        .summary-stat {
+            display: inline-block;
+            margin-right: 2rem;
+            margin-bottom: 0.5rem;
+        }
+        .summary-stat-value {
+            font-size: 1.5rem;
+            font-weight: bold;
+        }
     </style>
 </head>
-<body class="bg-gray-100 min-h-screen flex items-center justify-center p-4">
-    <div class="container bg-white shadow-lg rounded-lg p-8 space-y-8">
-        <h1 class="text-4xl font-bold text-center text-gray-800">AI-Driven Smart Code Reviewer</h1>
+<body class="bg-gray-100 min-h-screen p-4">
+    <div class="container mx-auto bg-white shadow-lg rounded-lg p-8 space-y-8">
+        <div class="text-center">
+            <h1 class="text-4xl font-bold text-gray-800 mb-2">AI-Driven Smart Code Reviewer</h1>
+            <p class="text-gray-600">Analyze code, detect issues, and get corrected versions</p>
+        </div>
 
-        <div class="flex flex-col md:flex-row space-y-8 md:space-y-0 md:space-x-8">
-            <div class="w-full md:w-1/2 space-y-4">
-                <div>
-                    <label for="code-input" class="block text-lg font-medium text-gray-700">Enter Python Code:</label>
-                    <textarea id="code-input" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-3 focus:ring-indigo-500 focus:border-indigo-500" placeholder="Paste your Python code here..."></textarea>
-                </div>
-                <button id="analyze-button" class="w-full bg-indigo-600 text-white py-2 px-4 rounded-md hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2">
-                    Analyze Code
-                </button>
-            </div>
+        <!-- Tab Navigation -->
+        <div class="tab-buttons">
+            <button class="tab-button active" data-tab="single-file">Single File Analysis</button>
+            <button class="tab-button" data-tab="folder-analysis">Folder Analysis</button>
+        </div>
 
-            <div class="w-full md:w-1/2 space-y-4">
-                <h2 class="text-2xl font-semibold text-gray-800">Review Results</h2>
-                <div id="loading-indicator" class="hidden text-center text-indigo-600 font-medium">
-                    Analyzing code... Please wait.
-                </div>
-                <div id="error-message" class="hidden text-red-600 font-medium">
-                    An error occurred during analysis. Please try again.
+        <!-- Tab 1: Single File Analysis -->
+        <div id="single-file" class="tab-content active">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <!-- Input Section -->
+                <div class="space-y-4">
+                    <div>
+                        <label for="code-input" class="block text-lg font-medium text-gray-700 mb-2">Enter Code:</label>
+                        <select id="language-select" class="block w-full border border-gray-300 rounded-md shadow-sm p-2 mb-3 focus:ring-indigo-500 focus:border-indigo-500">
+                            <option value="python">Python</option>
+                            <option value="javascript">JavaScript</option>
+                            <option value="typescript">TypeScript</option>
+                            <option value="java">Java</option>
+                            <option value="cpp">C++</option>
+                            <option value="csharp">C#</option>
+                        </select>
+                        <textarea id="code-input" class="block w-full border border-gray-300 rounded-md shadow-sm p-3 focus:ring-indigo-500 focus:border-indigo-500" placeholder="Paste your code here..."></textarea>
+                    </div>
+                    <button id="analyze-button" class="w-full bg-indigo-600 text-white py-2 px-4 rounded-md hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 font-medium">
+                        Analyze Code
+                    </button>
                 </div>
 
-                <!-- Scores -->
-                <div id="scores-output" class="bg-gray-50 p-4 rounded-md shadow-sm">
-                    <h3 class="text-xl font-semibold text-gray-700">Scores</h3>
-                    <p>Code Quality: <span id="code-quality-score" class="font-bold">-</span></p>
-                    <p>Maintainability: <span id="maintainability-score" class="font-bold">-</span></p>
-                    <p>Risk Level: <span id="risk-level" class="font-bold">-</span></p>
-                </div>
+                <!-- Results Section -->
+                <div class="space-y-4">
+                    <h2 class="text-2xl font-semibold text-gray-800">Review Results</h2>
+                    <div id="loading-indicator" class="hidden text-center text-indigo-600 font-medium py-8">
+                        <div class="animate-spin inline-block w-6 h-6 border-4 border-current border-r-transparent rounded-full mr-2"></div>
+                        Analyzing code... Please wait.
+                    </div>
+                    <div id="error-message" class="hidden text-red-600 font-medium bg-red-50 p-3 rounded-md border border-red-200"></div>
 
-                <!-- ML Prediction -->
-                <div id="ml-prediction-output" class="bg-gray-50 p-4 rounded-md shadow-sm">
-                    <h3 class="text-xl font-semibold text-gray-700">ML Bug Prediction</h3>
-                    <p>Probability of being bug-prone: <span id="bug-probability" class="font-bold">-</span></p>
-                    <div id="ml-explanation" class="mt-2 text-sm text-gray-600">
-                        <p class="font-medium">Explanation:</p>
-                        <ul id="explanation-list" class="list-disc list-inside pl-4"></ul>
+                    <!-- Scores -->
+                    <div id="scores-output" class="bg-gradient-to-br from-blue-50 to-indigo-50 p-4 rounded-md shadow-sm border border-indigo-100">
+                        <h3 class="text-lg font-semibold text-gray-800 mb-3">Scores</h3>
+                        <div class="grid grid-cols-3 gap-2">
+                            <div class="text-center">
+                                <p class="text-sm text-gray-600">Code Quality</p>
+                                <p class="text-2xl font-bold"><span id="code-quality-score" class="font-bold">-</span>/100</p>
+                            </div>
+                            <div class="text-center">
+                                <p class="text-sm text-gray-600">Maintainability</p>
+                                <p class="text-2xl font-bold"><span id="maintainability-score" class="font-bold">-</span>/100</p>
+                            </div>
+                            <div class="text-center">
+                                <p class="text-sm text-gray-600">Risk Level</p>
+                                <p class="text-lg font-bold"><span id="risk-level" class="font-bold">-</span></p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ML Prediction -->
+                    <div id="ml-prediction-output" class="bg-gradient-to-br from-purple-50 to-pink-50 p-4 rounded-md shadow-sm border border-purple-100">
+                        <h3 class="text-lg font-semibold text-gray-800 mb-2">ML Bug Prediction</h3>
+                        <p class="mb-2">Bug Probability: <span id="bug-probability" class="font-bold text-lg">-</span></p>
+                        <div id="ml-explanation" class="text-sm text-gray-700">
+                            <p class="font-medium mb-1">Key Factors:</p>
+                            <ul id="explanation-list" class="list-disc list-inside pl-2 space-y-1"></ul>
+                        </div>
                     </div>
                 </div>
             </div>
+
+            <!-- Issues Section -->
+            <div class="mt-8">
+                <h2 class="text-2xl font-semibold text-gray-800 mb-4">Detected Issues</h2>
+                <div id="issues-output" class="space-y-3"></div>
+                <p id="no-issues-message" class="hidden text-center text-green-600 italic py-8 text-lg">✓ No issues detected. Excellent code quality!</p>
+            </div>
+
+            <!-- Corrected Code Section -->
+            <div class="mt-8">
+                <h2 class="text-2xl font-semibold text-gray-800 mb-4">Corrected & Improved Code</h2>
+                <div id="corrected-code-container" class="hidden">
+                    <div class="code-container bg-gray-900 rounded-md p-4 relative">
+                        <button class="copy-button" onclick="copyCorrectedCode()">Copy</button>
+                        <pre id="corrected-code-output"><code></code></pre>
+                    </div>
+                </div>
+                <p id="no-corrected-code-message" class="text-gray-500 italic text-center py-8">Run analysis to see corrected code</p>
+            </div>
         </div>
 
-        <!-- Issues List -->
-        <div>
-            <h2 class="text-2xl font-semibold text-gray-800">Detected Issues</h2>
-            <div id="issues-output" class="space-y-4 mt-4"></div>
-            <p id="no-issues-message" class="hidden text-gray-600 italic">No issues detected. Great job!</p>
-        </div>
+        <!-- Tab 2: Folder Analysis -->
+        <div id="folder-analysis" class="tab-content">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <!-- Folder Input Section -->
+                <div class="lg:col-span-1 space-y-4">
+                    <div>
+                        <label for="folder-path" class="block text-lg font-medium text-gray-700 mb-2">Folder Path:</label>
+                        <input type="text" id="folder-path" class="block w-full border border-gray-300 rounded-md shadow-sm p-3 focus:ring-indigo-500 focus:border-indigo-500 font-mono text-sm" placeholder="e.g., C:\Projects\MyApp or /home/user/project">
+                        <p class="text-xs text-gray-500 mt-1">Enter the absolute path to the folder you want to analyze</p>
+                    </div>
+                    <button id="analyze-folder-button" class="w-full bg-green-600 text-white py-2 px-4 rounded-md hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 font-medium">
+                        Analyze Folder
+                    </button>
+                </div>
 
+                <!-- Folder Results Section -->
+                <div class="lg:col-span-2 space-y-4">
+                    <div id="folder-loading-indicator" class="hidden text-center text-indigo-600 font-medium py-8">
+                        <div class="animate-spin inline-block w-6 h-6 border-4 border-current border-r-transparent rounded-full mr-2"></div>
+                        Analyzing folder... This may take a moment.
+                    </div>
+                    <div id="folder-error-message" class="hidden text-red-600 font-medium bg-red-50 p-3 rounded-md border border-red-200"></div>
+                    
+                    <!-- Folder Summary -->
+                    <div id="folder-summary-container" class="hidden">
+                        <div id="folder-summary" class="folder-summary">
+                            <h2 class="text-2xl font-bold mb-3">Analysis Summary</h2>
+                            <div class="summary-stat">
+                                <div class="text-sm opacity-90">Files Analyzed</div>
+                                <div class="summary-stat-value" id="files-analyzed">0</div>
+                            </div>
+                            <div class="summary-stat">
+                                <div class="text-sm opacity-90">Overall Quality</div>
+                                <div class="summary-stat-value" id="overall-quality">0</div>/100
+                            </div>
+                            <div class="summary-stat">
+                                <div class="text-sm opacity-90">Risk Level</div>
+                                <div class="summary-stat-value" id="overall-risk">Low</div>
+                            </div>
+                            <p id="summary-text" class="mt-4 opacity-90"></p>
+                        </div>
+                    </div>
+
+                    <!-- Files Analysis List -->
+                    <div id="files-analysis-container" class="space-y-3">
+                        <!-- Populated by JavaScript -->
+                    </div>
+                    <p id="no-files-message" class="hidden text-gray-500 italic text-center py-8">Analyze a folder to see file details</p>
+                </div>
+            </div>
+        </div>
     </div>
 
     <script>
-        document.addEventListener('DOMContentLoaded', () => {
-            const codeInput = document.getElementById('code-input');
-            const analyzeButton = document.getElementById('analyze-button');
-            const loadingIndicator = document.getElementById('loading-indicator');
-            const errorMessage = document.getElementById('error-message');
-            const scoresOutput = document.getElementById('scores-output');
-            const codeQualityScore = document.getElementById('code-quality-score');
-            const maintainabilityScore = document.getElementById('maintainability-score');
-            const riskLevel = document.getElementById('risk-level');
-            const mlPredictionOutput = document.getElementById('ml-prediction-output');
-            const bugProbability = document.getElementById('bug-probability');
-            const explanationList = document.getElementById('explanation-list');
-            const issuesOutput = document.getElementById('issues-output');
-            const noIssuesMessage = document.getElementById('no-issues-message');
+        // Tab Management
+        document.querySelectorAll('.tab-button').forEach(button => {
+            button.addEventListener('click', () => {
+                const tabName = button.getAttribute('data-tab');
+                
+                // Remove active from all buttons and contents
+                document.querySelectorAll('.tab-button').forEach(b => b.classList.remove('active'));
+                document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+                
+                // Add active to clicked button and corresponding content
+                button.classList.add('active');
+                document.getElementById(tabName).classList.add('active');
+            });
+        });
 
-            analyzeButton.addEventListener('click', async () => {
-                const code = codeInput.value;
-                if (!code.trim()) {
-                    errorMessage.textContent = 'Please enter some Python code to analyze.';
-                    errorMessage.classList.remove('hidden');
+        // Single File Analysis
+        const codeInput = document.getElementById('code-input');
+        const languageSelect = document.getElementById('language-select');
+        const analyzeButton = document.getElementById('analyze-button');
+        const loadingIndicator = document.getElementById('loading-indicator');
+        const errorMessage = document.getElementById('error-message');
+        const codeQualityScore = document.getElementById('code-quality-score');
+        const maintainabilityScore = document.getElementById('maintainability-score');
+        const riskLevel = document.getElementById('risk-level');
+        const bugProbability = document.getElementById('bug-probability');
+        const explanationList = document.getElementById('explanation-list');
+        const issuesOutput = document.getElementById('issues-output');
+        const noIssuesMessage = document.getElementById('no-issues-message');
+        const correctedCodeContainer = document.getElementById('corrected-code-container');
+        const correctedCodeOutput = document.getElementById('corrected-code-output');
+        const noCorrectedCodeMessage = document.getElementById('no-corrected-code-message');
+
+        analyzeButton.addEventListener('click', async () => {
+            const code = codeInput.value;
+            const language = languageSelect.value;
+            
+            if (!code.trim()) {
+                errorMessage.textContent = 'Please enter some code to analyze.';
+                errorMessage.classList.remove('hidden');
+                return;
+            }
+
+            // Reset and show loading
+            issuesOutput.innerHTML = '';
+            explanationList.innerHTML = '';
+            noIssuesMessage.classList.add('hidden');
+            errorMessage.classList.add('hidden');
+            loadingIndicator.classList.remove('hidden');
+            correctedCodeContainer.classList.add('hidden');
+            noCorrectedCodeMessage.classList.remove('hidden');
+            codeQualityScore.textContent = '-';
+            maintainabilityScore.textContent = '-';
+            riskLevel.textContent = '-';
+            bugProbability.textContent = '-';
+            
+            try {
+                const response = await fetch('/analyze-code', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ code, language }),
+                });
+
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.detail || 'Server error');
+                }
+
+                const data = await response.json();
+
+                // Update Scores
+                codeQualityScore.textContent = data.scores.code_quality_score;
+                codeQualityScore.className = getScoreColorClass(data.scores.code_quality_score);
+                
+                maintainabilityScore.textContent = data.scores.maintainability_score;
+                maintainabilityScore.className = getScoreColorClass(data.scores.maintainability_score);
+                
+                riskLevel.textContent = data.scores.risk_level;
+                riskLevel.className = getRiskColorClass(data.scores.risk_level);
+
+                // Update ML Prediction
+                bugProbability.textContent = (data.ml_prediction.bug_probability * 100).toFixed(2) + '%';
+                bugProbability.className = data.ml_prediction.bug_probability > 0.7 ? 'score-bad' : (data.ml_prediction.bug_probability > 0.4 ? 'score-medium' : 'score-good');
+                
+                if (data.ml_prediction.explanation && data.ml_prediction.explanation.feature_importance) {
+                    data.ml_prediction.explanation.feature_importance.forEach(exp => {
+                        const li = document.createElement('li');
+                        li.textContent = exp.human_explanation;
+                        explanationList.appendChild(li);
+                    });
+                }
+
+                // Display Issues
+                if (data.issues && data.issues.length > 0) {
+                    data.issues.forEach(issue => {
+                        const issueDiv = document.createElement('div');
+                        issueDiv.className = `bg-white p-4 rounded-md shadow-sm border ${getIssueSeverityClass(issue.severity)}`;
+                        issueDiv.innerHTML = `
+                            <h4 class="font-bold text-lg">${issue.issue_type}</h4>
+                            <p class="text-sm text-gray-600">Severity: <span class="font-semibold">${issue.severity}</span> | Line: <span class="font-semibold">${issue.line}</span></p>
+                            <p class="mt-2 text-gray-700"><strong>Issue:</strong> ${issue.explanation}</p>
+                            ${issue.suggestion ? `<p class="mt-2 text-blue-700 bg-blue-50 p-2 rounded"><strong>💡 Fix:</strong> ${issue.suggestion}</p>` : ''}
+                        `;
+                        issuesOutput.appendChild(issueDiv);
+                    });
+                } else {
+                    noIssuesMessage.classList.remove('hidden');
+                }
+
+                // Display Corrected Code
+                if (data.corrected_code) {
+                    correctedCodeOutput.querySelector('code').textContent = data.corrected_code;
+                    correctedCodeContainer.classList.remove('hidden');
+                    noCorrectedCodeMessage.classList.add('hidden');
+                }
+
+            } catch (error) {
+                console.error('Analysis failed:', error);
+                errorMessage.textContent = `Analysis failed: ${error.message}`;
+                errorMessage.classList.remove('hidden');
+            } finally {
+                loadingIndicator.classList.add('hidden');
+            }
+        });
+
+        // Folder Analysis
+        const folderPath = document.getElementById('folder-path');
+        const analyzeFolderButton = document.getElementById('analyze-folder-button');
+        const folderLoadingIndicator = document.getElementById('folder-loading-indicator');
+        const folderErrorMessage = document.getElementById('folder-error-message');
+        const folderSummaryContainer = document.getElementById('folder-summary-container');
+        const filesAnalysisContainer = document.getElementById('files-analysis-container');
+        const noFilesMessage = document.getElementById('no-files-message');
+
+        analyzeFolderButton.addEventListener('click', async () => {
+            const path = folderPath.value.trim();
+            
+            if (!path) {
+                folderErrorMessage.textContent = 'Please enter a folder path.';
+                folderErrorMessage.classList.remove('hidden');
+                return;
+            }
+
+            // Reset and show loading
+            filesAnalysisContainer.innerHTML = '';
+            folderErrorMessage.classList.add('hidden');
+            folderLoadingIndicator.classList.remove('hidden');
+            folderSummaryContainer.classList.add('hidden');
+            noFilesMessage.classList.add('hidden');
+            
+            try {
+                const response = await fetch('/analyze-folder', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ folder_path: path }),
+                });
+
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.detail || 'Server error');
+                }
+
+                const data = await response.json();
+
+                if (data.total_files_analyzed === 0) {
+                    noFilesMessage.classList.remove('hidden');
                     return;
                 }
 
-                // Reset previous results and show loading
-                issuesOutput.innerHTML = '';
-                explanationList.innerHTML = '';
-                noIssuesMessage.classList.add('hidden');
-                errorMessage.classList.add('hidden');
-                loadingIndicator.classList.remove('hidden');
-                scoresOutput.classList.remove('hidden'); // Ensure scores are visible
-                mlPredictionOutput.classList.remove('hidden'); // Ensure ML prediction is visible
-                codeQualityScore.textContent = '-';
-                maintainabilityScore.textContent = '-';
-                riskLevel.textContent = '-';
-                bugProbability.textContent = '-';
-                
-                try {
-                    const response = await fetch('/analyze-code', {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json',
-                        },
-                        body: JSON.stringify({ code: code }),
+                // Display Summary
+                document.getElementById('files-analyzed').textContent = data.total_files_analyzed;
+                document.getElementById('overall-quality').textContent = data.overall_quality_score.toFixed(1);
+                document.getElementById('overall-risk').textContent = data.overall_risk_level;
+                document.getElementById('summary-text').textContent = data.summary;
+                folderSummaryContainer.classList.remove('hidden');
+
+                // Display File Analyses
+                data.file_analyses.forEach(fileAnalysis => {
+                    const fileDiv = document.createElement('div');
+                    fileDiv.className = 'file-analysis';
+                    
+                    const headerDiv = document.createElement('div');
+                    headerDiv.className = 'file-analysis-header collapsible';
+                    headerDiv.innerHTML = `
+                        <div>
+                            <span class="font-mono">${fileAnalysis.file_name}</span>
+                            <span class="file-language-badge">${fileAnalysis.language}</span>
+                            <span class="ml-2 text-sm text-gray-600">Quality: <span class="font-semibold ${getScoreColorClass(fileAnalysis.analysis.scores.code_quality_score)}">${fileAnalysis.analysis.scores.code_quality_score}/100</span></span>
+                        </div>
+                    `;
+                    headerDiv.addEventListener('click', (e) => {
+                        headerDiv.classList.toggle('open');
                     });
-
-                    if (!response.ok) {
-                        const errorData = await response.json();
-                        throw new Error(errorData.detail || 'Server error');
-                    }
-
-                    const data = await response.json();
-                    console.log(data);
-
-                    // Update Scores
-                    codeQualityScore.textContent = data.scores.code_quality_score + '/100';
-                    maintainabilityScore.textContent = data.scores.maintainability_score + '/100';
-                    riskLevel.textContent = data.scores.risk_level;
-
-                    // Add color to scores based on value
-                    codeQualityScore.className = getScoreColorClass(data.scores.code_quality_score);
-                    maintainabilityScore.className = getScoreColorClass(data.scores.maintainability_score);
-                    riskLevel.className = getRiskColorClass(data.scores.risk_level);
-
-                    // Update ML Prediction
-                    bugProbability.textContent = (data.ml_prediction.bug_probability * 100).toFixed(2) + '%';
-                    if (data.ml_prediction.explanation && data.ml_prediction.explanation.feature_importance) {
-                        data.ml_prediction.explanation.feature_importance.forEach(exp => {
-                            const li = document.createElement('li');
-                            li.textContent = exp.human_explanation;
-                            explanationList.appendChild(li);
+                    
+                    const contentDiv = document.createElement('div');
+                    contentDiv.className = 'collapsible-content';
+                    
+                    // Issues
+                    if (fileAnalysis.analysis.issues.length > 0) {
+                        const issuesHeader = document.createElement('h4');
+                        issuesHeader.className = 'font-semibold text-gray-800 mt-3 mb-2';
+                        issuesHeader.textContent = `Issues (${fileAnalysis.analysis.issues.length})`;
+                        contentDiv.appendChild(issuesHeader);
+                        
+                        fileAnalysis.analysis.issues.forEach(issue => {
+                            const issueLine = document.createElement('div');
+                            issueLine.className = 'text-sm bg-white p-2 rounded mb-1 border-l-4 ' + getIssueSeverityClass(issue.severity);
+                            issueLine.innerHTML = `<strong>${issue.issue_type}</strong> (${issue.severity}) - Line ${issue.line}: ${issue.explanation.substring(0, 100)}...`;
+                            contentDiv.appendChild(issueLine);
                         });
                     }
-
-                    // Display Issues
-                    if (data.issues && data.issues.length > 0) {
-                        data.issues.forEach(issue => {
-                            const issueDiv = document.createElement('div');
-                            issueDiv.className = `bg-white p-4 rounded-md shadow-sm border ${getIssueSeverityClass(issue.severity)}`;
-                            issueDiv.innerHTML = `
-                                <h4 class="font-bold text-lg">${issue.issue_type} (Severity: ${issue.severity})</h4>
-                                <p class="text-gray-700">Line: ${issue.line}</p>
-                                <p class="mt-2"><strong>Explanation:</strong> ${issue.explanation}</p>
-                                ${issue.suggestion ? `<p class="mt-1"><strong>Suggestion:</strong> ${issue.suggestion}</p>` : ''}
-                            `;
-                            issuesOutput.appendChild(issueDiv);
-                        });
-                    } else {
-                        noIssuesMessage.classList.remove('hidden');
+                    
+                    // Corrected Code
+                    if (fileAnalysis.analysis.corrected_code) {
+                        const codeHeader = document.createElement('h4');
+                        codeHeader.className = 'font-semibold text-gray-800 mt-3 mb-2';
+                        codeHeader.textContent = 'Corrected Code';
+                        contentDiv.appendChild(codeHeader);
+                        
+                        const codeDiv = document.createElement('div');
+                        codeDiv.className = 'code-container bg-gray-900 rounded p-2 relative';
+                        const preEl = document.createElement('pre');
+                        const codeEl = document.createElement('code');
+                        codeEl.textContent = fileAnalysis.analysis.corrected_code.substring(0, 500);
+                        preEl.appendChild(codeEl);
+                        codeDiv.appendChild(preEl);
+                        contentDiv.appendChild(codeDiv);
                     }
+                    
+                    fileDiv.appendChild(headerDiv);
+                    fileDiv.appendChild(contentDiv);
+                    filesAnalysisContainer.appendChild(fileDiv);
+                });
 
-                } catch (error) {
-                    console.error('Analysis failed:', error);
-                    errorMessage.textContent = `Analysis failed: ${error.message}`;
-                    errorMessage.classList.remove('hidden');
-                } finally {
-                    loadingIndicator.classList.add('hidden');
-                }
-            });
-
-            function getIssueSeverityClass(severity) {
-                switch (severity) {
-                    case 'High': return 'issue-high';
-                    case 'Medium': return 'issue-medium';
-                    case 'Low': return 'issue-low';
-                    default: return '';
-                }
-            }
-
-            function getScoreColorClass(score) {
-                if (score >= 80) return 'score-good';
-                if (score >= 50) return 'score-medium';
-                return 'score-bad';
-            }
-
-            function getRiskColorClass(risk) {
-                switch (risk) {
-                    case 'High': return 'score-bad';
-                    case 'Medium': return 'score-medium';
-                    case 'Low': return 'score-good';
-                    default: return '';
-                }
+            } catch (error) {
+                console.error('Folder analysis failed:', error);
+                folderErrorMessage.textContent = `Analysis failed: ${error.message}`;
+                folderErrorMessage.classList.remove('hidden');
+            } finally {
+                folderLoadingIndicator.classList.add('hidden');
             }
         });
+
+        // Utility Functions
+        function getIssueSeverityClass(severity) {
+            switch (severity) {
+                case 'High': return 'issue-high';
+                case 'Medium': return 'issue-medium';
+                case 'Low': return 'issue-low';
+                default: return '';
+            }
+        }
+
+        function getScoreColorClass(score) {
+            if (score >= 80) return 'score-good';
+            if (score >= 50) return 'score-medium';
+            return 'score-bad';
+        }
+
+        function getRiskColorClass(risk) {
+            switch (risk) {
+                case 'High': return 'score-bad';
+                case 'Medium': return 'score-medium';
+                case 'Low': return 'score-good';
+                default: return '';
+            }
+        }
+
+        function copyCorrectedCode() {
+            const code = document.querySelector('#corrected-code-output code').textContent;
+            navigator.clipboard.writeText(code).then(() => {
+                alert('Corrected code copied to clipboard!');
+            }).catch(err => {
+                console.error('Failed to copy:', err);
+            });
+        }
     </script>
 </body>
 </html>

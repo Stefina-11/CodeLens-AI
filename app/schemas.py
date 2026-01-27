@@ -22,3 +22,4 @@ class AnalyzeResult(BaseModel):
     security: Dict[str, Any]
     ml_prediction: Dict[str, Any]
     scores: Dict[str, Any]
+    corrected_code: Optional[str] = None
